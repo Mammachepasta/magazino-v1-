@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2>Ordini</h2>
+{% if errore %}<div class="err">Errore: {{ errore }}</div>{% endif %}
+{% if saved %}
+  <div class="ok">
+    Ordine salvato ✅ (ID {{ saved }}) —
+    <a href="/ordini/{{ saved }}/stampa" target="_blank">Stampa singolo ordine</a>
+  </div>
+{% endif %}
+
+<h3>Inserisci ordine (12 righe) — Salva e passa al successivo</h3>
+
+<div class="row">
+  <div class="col">
+    <label>Cliente</label><br>
+    <input id="cliente_nome" placeholder="Nome cliente">
+  </div>
+  <div class="col">
+    <label>Data ordine</label><br>
+    <input id="data" type="date" value="{{ today }}">
+  </div>
+  <div class="col">
+    <label>Note (opzionale)</label><br>
+    <input id="note" placeholder="es. consegna ore 11">
+  </div>
+</div>
+
+<form id="ordine_form" method="post" style="margin-top:10px;">
+  <input type="hidden" name="cliente_nome" id="cliente_hidden">
+  <input type="hidden" name="data" id="data_hidden">
+  <input type="hidden" name="note" id="note_hidden">
+
+  <table>
+    <tr><th>#</th><th>Ricerca prodotto (codice o nome)</th><th>Kg ordinati</th><th>Selezionato</th></tr>
+    {% for i in range(1,13) %}
+    <tr>
+      <td>{{ i }}</td>
+      <td>
+        <input class="pq" data-i="{{ i }}" id="pq_{{i}}" placeholder="es. 1010 oppure tagli...">
+        <div class="small" id="sug_{{i}}"></div>
+      </td>
+      <td>
+        <input name="kg_{{i}}" id="kg_{{i}}" type="number" step="0.01" placeholder="kg">
+      </td>
+      <td>
+        <input type="hidden" name="prodotto_id_{{i}}" id="pid_{{i}}">
+        <span class="small" id="sel_{{i}}"></span>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+
+  <button class="btn" type="submit">Registra ordine e passa al successivo</button>
+
+  <form method="post" action="/ordini/undo" style="display:inline;" onsubmit="return confirm('Annullare l’ultimo ordine inserito?');">
+    <button class="btn danger" type="submit">Annulla ultimo ordine</button>
+  </form>
+</form>
+
+<hr>
+
+<h3>Stampa ordini giornalieri (PDF per WhatsApp)</h3>
+<div class="small">Seleziona la data, spunta gli ordini che vuoi e genera PDF.</div>
+
+<form method="get" action="/ordini">
+  <label>Data elenco</label><br>
+  <input type="date" name="giorno" value="{{ giorno_lista }}">
+  <button class="btn" type="submit">Carica ordini</button>
+</form>
+
+<form method="post" action="/ordini/pdf" style="margin-top:10px;">
+  <table>
+    <tr><th>Seleziona</th><th>ID</th><th>Cliente</th><th>Data</th><th>Note</th><th>Stampa singolo</th><th>Azioni</th></tr>
+    {% for o in ordini_giorno %}
+    <tr>
+      <td><input type="checkbox" name="order_ids" value="{{ o.id }}"></td>
+      <td>{{ o.id }}</td>
+      <td>{{ o.cliente }}</td>
+      <td>{{ o.data }}</td>
+      <td>{{ o.note }}</td>
+      <td><a href="/ordini/{{ o.id }}/stampa" target="_blank">Stampa</a></td>
+      <td>
+        <form method="post" action="/ordini/{{ o.id }}/delete" onsubmit="return confirm('Cancellare ordine e ripristinare magazzino?');">
+          <button class="btn danger" type="submit">Cancella</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+
+  <button class="btn" type="submit" style="margin-top:10px;">Genera PDF ordini selezionati</button>
+</form>
+
+<script>
+async function searchProd(q){
+  const res = await fetch(`/api/prodotti?q=${encodeURIComponent(q)}`);
+  return await res.json();
+}
+
+function renderSug(i, list){
+  const box = document.getElementById(`sug_${i}`);
+  if(!list.length){ box.innerHTML = ''; return; }
+  box.innerHTML = list.map(p =>
+    `<div style="padding:4px; border:1px solid #e5e7eb; border-radius:8px; margin:4px 0; cursor:pointer;"
+          onclick="pick(${i}, ${p.id}, '${p.codice}', '${p.nome}', ${p.kg_per_confezione})">
+      <b>${p.codice}</b> — ${p.nome} <span class="small">(${p.kg_per_confezione} kg)</span>
+     </div>`
+  ).join('');
+}
+
+window.pick = function(i, id, codice, nome, fmt){
+  document.getElementById(`pid_${i}`).value = id;
+  document.getElementById(`pq_${i}`).value = `${codice} - ${nome}`;
+  document.getElementById(`sel_${i}`).innerHTML = `OK: <b>${codice}</b> ${nome} (${fmt} kg)`;
+  document.getElementById(`sug_${i}`).innerHTML = '';
+}
+
+document.querySelectorAll('.pq').forEach(inp=>{
+  inp.addEventListener('input', async (e)=>{
+    const i = e.target.getAttribute('data-i');
+    const q = e.target.value.trim();
+    document.getElementById(`pid_${i}`).value = '';
+    document.getElementById(`sel_${i}`).innerHTML = '';
+    if(q.length < 1){ renderSug(i, []); return; }
+    const list = await searchProd(q);
+    renderSug(i, list);
+  });
+});
+
+document.getElementById('ordine_form').addEventListener('submit', (e)=>{
+  const cliente = document.getElementById('cliente_nome').value.trim();
+  const data = document.getElementById('data').value;
+  if(!cliente){ alert("Inserisci il cliente."); e.preventDefault(); return; }
+  if(!data){ alert("Inserisci la data."); e.preventDefault(); return; }
+
+  // almeno una riga con prodotto selezionato e kg
+  let ok = false;
+  for(let i=1;i<=12;i++){
+    const pid = document.getElementById(`pid_${i}`).value;
+    const kg = document.getElementById(`kg_${i}`).value;
+    if(pid && kg){ ok = true; break; }
+  }
+  if(!ok){ alert("Inserisci almeno 1 riga: seleziona prodotto + kg."); e.preventDefault(); return; }
+
+  // blocco: se scrivi testo ma non selezioni dal suggerimento, pid resta vuoto => non passa
+  for(let i=1;i<=12;i++){
+    const txt = document.getElementById(`pq_${i}`).value.trim();
+    const pid = document.getElementById(`pid_${i}`).value;
+    const kg = document.getElementById(`kg_${i}`).value;
+    if((txt || kg) && !(pid && kg)){
+      // tollero righe vuote, ma non righe "mezze"
+      alert(`Riga ${i}: devi selezionare un prodotto dai suggerimenti e inserire i kg.`);
+      e.preventDefault();
+      return;
+    }
+  }
+
+  document.getElementById('cliente_hidden').value = cliente;
+  document.getElementById('data_hidden').value = data;
+  document.getElementById('note_hidden').value = document.getElementById('note').value;
+});
+</script>
+
+{% endblock %}

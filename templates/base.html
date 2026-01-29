@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title or "Gestionale" }}</title>
+  <style>
+    body{font-family:Arial, sans-serif; margin:0; background:#f6f7f9;}
+    header{background:#111827; color:#fff; padding:14px 18px;}
+    main{max-width:1100px; margin:18px auto; padding:0 18px;}
+    .card{background:#fff; border:1px solid #e5e7eb; border-radius:12px; padding:16px;}
+    nav a{margin-right:14px; color:#fff; text-decoration:none; font-weight:700;}
+    nav a:hover{text-decoration:underline;}
+    input,select,button{padding:8px; font-size:14px;}
+    input{width:320px;}
+    table{width:100%; border-collapse:collapse; margin-top:10px;}
+    th,td{border:1px solid #e5e7eb; padding:8px; text-align:left; vertical-align:top;}
+    .row{display:flex; gap:12px; flex-wrap:wrap;}
+    .col{min-width:260px;}
+    .err{color:#b91c1c; font-weight:700; margin:10px 0;}
+    .ok{background:#ecfdf5; border:1px solid #10b981; padding:10px; border-radius:10px; margin:10px 0;}
+    .small{font-size:12px; color:#374151;}
+    .btn{cursor:pointer;}
+    .danger{background:#fee2e2; border:1px solid #ef4444;}
+  </style>
+</head>
+<body>
+  <header>
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div><b>Mamma che Pasta</b> – Gestionale Definitivo</div>
+      <nav>
+        <a href="/magazzino">Magazzino</a>
+        <a href="/produzione">Produzione</a>
+        <a href="/ordini">Ordini</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <div class="card">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</body>
+</html>

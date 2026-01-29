@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2>Magazzino / Prodotti</h2>
+{% if errore %}<div class="err">Errore: {{ errore }}</div>{% endif %}
+
+<h3>Aggiungi prodotto</h3>
+<form method="post">
+  <div class="row">
+    <div class="col">
+      <label>Codice prodotto</label><br>
+      <input name="codice" required placeholder="es. 1010">
+    </div>
+    <div class="col">
+      <label>Nome articolo</label><br>
+      <input name="nome" required placeholder="es. Tagliatelle">
+    </div>
+    <div class="col">
+      <label>Formato confezione (kg)</label><br>
+      <select name="kg_per_confezione" required>
+        <option value="1">1</option>
+        <option value="1.5">1,5</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+      </select>
+    </div>
+  </div>
+  <button class="btn" type="submit">Salva prodotto</button>
+  <div class="small">Nota: la giacenza viene calcolata automaticamente dai movimenti (Produzione +, Ordini -).</div>
+</form>
+
+<hr>
+
+<h3>Giacenze</h3>
+<table>
+  <tr>
+    <th>Codice</th><th>Nome</th><th>Formato</th><th>Kg in giacenza</th><th>Confezioni in giacenza</th><th>Azioni</th>
+  </tr>
+  {% for r in righe %}
+  <tr>
+    <td>{{ r.codice }}</td>
+    <td>{{ r.nome }}</td>
+    <td>{{ "%.1f"|format(r.kg_per_confezione) }} kg</td>
+    <td>{{ "%.2f"|format(r.kg) }}</td>
+    <td>{{ r.confezioni }}</td>
+    <td>
+      <form method="post" action="/prodotti/{{ r.id }}/delete" onsubmit="return confirm('Cancellare il prodotto? (solo se non è mai stato usato)');">
+        <button class="btn danger" type="submit">Cancella prodotto</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+
+<hr>
+
+<h3>Ultime azioni (undo manuale)</h3>
+<div class="small">Qui vedi gli ultimi movimenti. Se hai sbagliato, usa “annulla” nelle pagine Produzione/Ordini oppure cancella ordine/produzione.</div>
+<table>
+  <tr><th>ID</th><th>Data</th><th>Tipo</th><th>Riferimento</th><th>Prodotto</th><th>Kg</th></tr>
+  {% for u in ultimi %}
+  <tr>
+    <td>{{ u.id }}</td>
+    <td>{{ u.data }}</td>
+    <td>{{ u.tipo }}</td>
+    <td>{{ u.ref_id or "" }}</td>
+    <td>{{ u.codice }} - {{ u.nome }}</td>
+    <td>{{ "%.2f"|format(u.kg_delta) }}</td>
+  </tr>
+  {% endfor %}
+</table>
+
+{% endblock %}

@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2>Produzione (carico positivo)</h2>
+{% if errore %}<div class="err">Errore: {{ errore }}</div>{% endif %}
+
+<div class="row">
+  <div class="col">
+    <label>Cerca prodotto (codice o nome)</label><br>
+    <input id="prod_q" placeholder="es. 1010 oppure tagli..." autocomplete="off">
+    <div id="prod_sug" class="small"></div>
+  </div>
+  <div class="col">
+    <label>Kg prodotti</label><br>
+    <input id="kg" type="number" step="0.01" placeholder="es. 50">
+  </div>
+  <div class="col">
+    <label>Note (opzionale)</label><br>
+    <input id="note" placeholder="es. turno mattina">
+  </div>
+</div>
+
+<form id="prod_form" method="post" style="margin-top:10px;">
+  <input type="hidden" name="prodotto_id" id="prodotto_id">
+  <input type="hidden" name="kg" id="kg_hidden">
+  <input type="hidden" name="note" id="note_hidden">
+  <button class="btn" type="submit">Registra produzione</button>
+
+  <form method="post" action="/produzione/undo" style="display:inline;" onsubmit="return confirm('Annullare l’ultima produzione registrata?');">
+    <button class="btn danger" type="submit">Annulla ultima produzione</button>
+  </form>
+</form>
+
+<hr>
+
+<h3>Produzione di oggi ({{ today }})</h3>
+
+<div class="row">
+  <div class="col">
+    <form method="get" action="/produzione/stampa">
+      <label>Stampa produzione per data</label><br>
+      <input type="date" name="giorno" value="{{ today }}">
+      <button class="btn" type="submit">Stampa</button>
+    </form>
+  </div>
+</div>
+
+<table>
+  <tr><th>ID</th><th>Ora</th><th>Prodotto</th><th>Formato</th><th>Kg</th><th>Note</th><th>Azioni</th></tr>
+  {% for r in prod_giorno %}
+  <tr>
+    <td>{{ r.id }}</td>
+    <td>{{ r.data }}</td>
+    <td>{{ r.codice }} - {{ r.nome }}</td>
+    <td>{{ "%.1f"|format(r.kg_per_confezione) }} kg</td>
+    <td>{{ "%.2f"|format(r.kg_delta) }}</td>
+    <td>{{ r.note }}</td>
+    <td>
+      <form method="post" action="/produzione/mov/{{ r.id }}/delete" onsubmit="return confirm('Cancellare questa riga di produzione?');">
+        <button class="btn danger" type="submit">Cancella</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+
+<script>
+let selectedId = null;
+
+async function searchProd(q){
+  const res = await fetch(`/api/prodotti?q=${encodeURIComponent(q)}`);
+  return await res.json();
+}
+
+function renderSug(list){
+  const box = document.getElementById('prod_sug');
+  if(!list.length){ box.innerHTML = ''; return; }
+  box.innerHTML = list.map(p =>
+    `<div style="padding:4px; border:1px solid #e5e7eb; border-radius:8px; margin:4px 0; cursor:pointer;"
+          onclick="pick(${p.id}, '${p.codice}', '${p.nome}', ${p.kg_per_confezione})">
+      <b>${p.codice}</b> — ${p.nome} <span class="small">(${p.kg_per_confezione} kg)</span>
+     </div>`
+  ).join('');
+}
+
+window.pick = function(id,cod,nome,fmt){
+  selectedId = id;
+  document.getElementById('prod_q').value = `${cod} - ${nome}`;
+  document.getElementById('prodotto_id').value = id;
+  document.getElementById('prod_sug').innerHTML = `<span class="small">Selezionato: <b>${cod}</b> ${nome} (${fmt} kg)</span>`;
+}
+
+document.getElementById('prod_q').addEventListener('input', async (e)=>{
+  const q = e.target.value.trim();
+  selectedId = null;
+  document.getElementById('prodotto_id').value = '';
+  if(q.length < 1){ renderSug([]); return; }
+  const list = await searchProd(q);
+  renderSug(list);
+});
+
+document.getElementById('prod_form').addEventListener('submit', (e)=>{
+  const id = document.getElementById('prodotto_id').value;
+  const kg = document.getElementById('kg').value;
+  if(!id){ alert("Seleziona un prodotto dalla lista."); e.preventDefault(); return; }
+  if(!kg){ alert("Inserisci i kg prodotti."); e.preventDefault(); return; }
+  document.getElementById('kg_hidden').value = kg;
+  document.getElementById('note_hidden').value = document.getElementById('note').value;
+});
+</script>
+
+{% endblock %}

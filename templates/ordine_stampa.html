@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <title>Ordine {{ ordine.id }}</title>
+  <style>
+    body{font-family:Arial, sans-serif;}
+    table{width:100%; border-collapse:collapse; margin-top:12px;}
+    th,td{border:1px solid #000; padding:6px; text-align:left;}
+    .tot{margin-top:12px; font-weight:700;}
+  </style>
+</head>
+<body onload="window.print()">
+  <h2>Ordine Cliente</h2>
+  <div><b>Cliente:</b> {{ ordine.cliente }}</div>
+  <div><b>Data:</b> {{ ordine.data }}</div>
+  {% if ordine.note %}<div><b>Note:</b> {{ ordine.note }}</div>{% endif %}
+
+  <table>
+    <tr><th>Codice</th><th>Prodotto</th><th>Kg</th><th>Confezioni</th></tr>
+    {% for r in righe %}
+    <tr>
+      <td>{{ r.codice }}</td>
+      <td>{{ r.nome }}</td>
+      <td>{{ "%.2f"|format(r.kg) }}</td>
+      <td>{{ r.confezioni }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+
+  <div class="tot">Totale Kg: {{ "%.2f"|format(tot_kg) }} — Totale Confezioni: {{ tot_conf }}</div>
+</body>
+</html>

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <title>Produzione {{ giorno }}</title>
+  <style>
+    body{font-family:Arial, sans-serif;}
+    table{width:100%; border-collapse:collapse; margin-top:12px;}
+    th,td{border:1px solid #000; padding:6px; text-align:left;}
+  </style>
+</head>
+<body onload="window.print()">
+  <h2>Produzione – {{ giorno }}</h2>
+  <table>
+    <tr><th>Ora</th><th>Codice</th><th>Prodotto</th><th>Formato</th><th>Kg</th><th>Note</th></tr>
+    {% for r in rows %}
+    <tr>
+      <td>{{ r.data }}</td>
+      <td>{{ r.codice }}</td>
+      <td>{{ r.nome }}</td>
+      <td>{{ "%.1f"|format(r.kg_per_confezione) }} kg</td>
+      <td>{{ "%.2f"|format(r.kg_delta) }}</td>
+      <td>{{ r.note }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</body>
+</html>
